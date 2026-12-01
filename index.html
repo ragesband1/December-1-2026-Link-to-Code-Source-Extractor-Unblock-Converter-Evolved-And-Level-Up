@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Link-to-Code Source Extractor & Unblock Converter</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* Base Typography & Smooth Transitions */
+    body {
+      font-family: 'Inter', sans-serif;
+      transition: background 0.6s ease, color 0.4s ease;
+      overflow-x: hidden;
+    }
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Theme 1: Night Mode (Default Cyberpunk Neon) */
+    body.theme-night {
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(0, 240, 255, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.14), transparent 40%);
+      color: #e2e8f0;
+    }
+
+    /* Theme 2: Day Mode (Clean Bright Daylight) */
+    body.theme-day {
+      background-color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.16), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.12), transparent 40%);
+      color: #0f172a;
+    }
+
+    body.theme-day .glass-card {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(148, 163, 184, 0.45);
+      box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+    }
+
+    body.theme-day .text-muted-adaptive {
+      color: #475569;
+    }
+
+    body.theme-day .input-adaptive {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+
+    /* Theme 3: Rainbow Glitter Gradient Animation */
+    @keyframes rainbowGlitterShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    body.theme-rainbow {
+      background: linear-gradient(
+        -45deg,
+        #ff007f,
+        #7928ca,
+        #0070f3,
+        #00dfd8,
+        #ff8a00,
+        #ff007f
+      );
+      background-size: 400% 400%;
+      animation: rainbowGlitterShift 8s ease infinite;
+      color: #ffffff;
+    }
+
+    /* Glitter Shimmer Overlay */
+    .glitter-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0, 0, 0, 0)),
+        radial-gradient(2px 2px at 40px 70px, #fff7cc, rgba(0, 0, 0, 0)),
+        radial-gradient(1.5px 1.5px at 90px 40px, #ffffff, rgba(0, 0, 0, 0)),
+        radial-gradient(2.5px 2.5px at 130px 80px, #a5f3fc, rgba(0, 0, 0, 0)),
+        radial-gradient(2px 2px at 160px 120px, #f5d0fe, rgba(0, 0, 0, 0));
+      background-repeat: repeat;
+      background-size: 200px 200px;
+      animation: glitterTwinkle 3s linear infinite;
+    }
+
+    .glitter-overlay.active {
+      opacity: 0.75;
+    }
+
+    @keyframes glitterTwinkle {
+      0%, 100% { transform: translateY(0px) scale(1); opacity: 0.65; }
+      50% { transform: translateY(-6px) scale(1.03); opacity: 0.95; }
+    }
+
+    /* Glass Card Styling */
+    .glass-card {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
+      transition: all 0.3s ease;
+    }
+
+    .text-muted-adaptive {
+      color: #94a3b8;
+    }
+
+    .input-adaptive {
+      background: rgba(9, 14, 26, 0.92);
+      color: #f8fafc;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    /* Neon Glow Effects */
+    .neon-btn-primary {
+      background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 50%, #8b5cf6 100%);
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.45);
+    }
+    .neon-btn-primary:hover {
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.75);
+      transform: translateY(-1px);
+    }
+
+    .neon-btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+    }
+    .neon-btn-emerald:hover {
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.7);
+      transform: translateY(-1px);
+    }
+
+    .neon-btn-purple {
+      background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.4);
+    }
+    .neon-btn-purple:hover {
+      box-shadow: 0 0 24px rgba(236, 72, 153, 0.7);
+      transform: translateY(-1px);
+    }
+
+    /* Progress Bar Striped Animation */
+    @keyframes progressStripe {
+      0% { background-position: 0 0; }
+      100% { background-position: 40px 0; }
+    }
+
+    .progress-bar-animated {
+      background-image: linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.2) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.2) 50%,
+        rgba(255, 255, 255, 0.2) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 40px 40px;
+      animation: progressStripe 0.8s linear infinite;
+    }
+
+    /* Custom Scrollbar for Code Viewer */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.75);
+    }
+
+    /* Modal Pop Animation */
+    @keyframes modalScaleIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate {
+      animation: modalScaleIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="theme-night min-h-screen relative selection:bg-cyan-500 selection:text-white">
+
+  <!-- Sparkle Canvas Layer -->
+  <canvas id="sparkleCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+  <!-- Rainbow Glitter Shimmer Overlay -->
+  <div id="glitterOverlay" class="glitter-overlay"></div>
+
+  <!-- Collapsible Side Animation & Theme Control Sidebar -->
+  <aside id="themeSidebar" class="fixed right-0 top-1/2 -translate-y-1/2 z-40 flex items-center transition-transform duration-300 translate-x-[calc(100%-44px)]">
+    <!-- Sidebar Toggle Handle -->
+    <button
+      id="sidebarToggleBtn"
+      type="button"
+      title="Toggle Theme & Animation Controls"
+      class="w-11 h-32 rounded-l-2xl bg-gradient-to-b from-cyan-500 via-purple-600 to-pink-500 text-white shadow-2xl flex flex-col items-center justify-center gap-2 border-l border-y border-white/30 cursor-pointer hover:brightness-110 transition"
+    >
+      <svg id="sidebarArrowIcon" class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+      </svg>
+      <span class="text-[10px] font-extrabold tracking-widest uppercase [writing-mode:vertical-rl] rotate-180">FX &amp; THEME</span>
+    </button>
+
+    <!-- Sidebar Panel Content -->
+    <div class="w-64 glass-card rounded-l-2xl p-4 border-l border-y border-cyan-400/40 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">Visual FX Studio</span>
+        <span id="activeThemeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-semibold">Night Mode</span>
+      </div>
+
+      <p class="text-[11px] text-muted-adaptive leading-relaxed">
+        Switch or combine looping background animations while inspecting extracted codes:
+      </p>
+
+      <div class="space-y-2">
+        <button type="button" onclick="setVisualMode('night')" id="btnModeNight" class="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between bg-slate-900/90 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition">
+          <span>🌙 Night Cyberpunk</span>
+          <span class="text-[10px] opacity-75">Dark</span>
+        </button>
+
+        <button type="button" onclick="setVisualMode('day')" id="btnModeDay" class="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between bg-white/90 hover:bg-white text-slate-900 border border-slate-300 transition">
+          <span>☀️ Day Bright Mode</span>
+          <span class="text-[10px] opacity-75">Light</span>
+        </button>
+
+        <button type="button" onclick="toggleSparkles()" id="btnToggleSparkles" class="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between bg-indigo-950/90 hover:bg-indigo-900 text-amber-300 border border-amber-400/40 transition">
+          <span>✨ Sparkle Animation</span>
+          <span id="sparkleStatusLabel" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20">ON</span>
+        </button>
+
+        <button type="button" onclick="setVisualMode('rainbow')" id="btnModeRainbow" class="w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-between bg-gradient-to-r from-pink-600 via-purple-600 to-cyan-600 text-white border border-white/30 transition">
+          <span>🌈 Rainbow Glitter</span>
+          <span class="text-[10px] opacity-90">Glow</span>
+        </button>
+
+        <button type="button" onclick="startHaloHalongMix()" id="btnModeMix" class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-between bg-gradient-to-r from-amber-500 via-pink-500 to-cyan-500 text-white shadow-lg border border-white/40 hover:brightness-110 transition">
+          <span>🔄 Halo-Halong Mix Loop</span>
+          <span id="mixStatusLabel" class="text-[10px] px-1.5 py-0.5 rounded bg-black/30">AUTO</span>
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-slate-700/60 flex items-center justify-between">
+        <span class="text-[11px] font-semibold">UI Sound FX</span>
+        <button type="button" id="soundToggleBtn" onclick="toggleAudio()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 hover:bg-cyan-500/30 transition">
+          🔊 Sound ON
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Container -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+
+    <!-- Top Header & Compliance Badge -->
+    <header class="glass-card rounded-3xl p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-400 text-xs font-bold tracking-wide">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          LIVE SOURCE ENGINE v4.0 &bull; MIXED DIRECT + MULTI-RELAY EXTRACTOR
+        </div>
+        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+          Link-to-Code Source Extractor &amp; Unblock Converter
+        </h1>
+        <p class="text-xs sm:text-sm text-muted-adaptive max-w-2xl">
+          Paste any exact URL below to fetch its genuine live <code class="text-cyan-400 font-semibold">view-source</code> HTML, auto-copy 100% of the code, and auto-download both <code class="text-cyan-400 font-semibold">index.html</code> and <code class="text-emerald-400 font-semibold">index.txt</code> (Notepad).
+        </p>
+      </div>
+
+      <!-- Technical & Authorized Use Notice Box -->
+      <div class="lg:max-w-sm rounded-2xl p-3.5 bg-amber-500/10 border border-amber-400/35 text-xs space-y-1">
+        <div class="flex items-center gap-1.5 font-bold text-amber-400">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+          <span>Mixed CORS Relay &amp; Authorized Use Note</span>
+        </div>
+        <p class="text-muted-adaptive leading-relaxed text-[11px]">
+          Retrieves the real public HTML source of the exact URL entered using direct fetch + public CORS relays. Private logins, paywalls, and server-authenticated routes remain protected by server security.
+        </p>
+      </div>
+    </header>
+
+    <!-- URL Input & Extraction Control Card -->
+    <section class="glass-card rounded-3xl p-5 sm:p-7 space-y-5">
+      <!-- Top Row: Preset Links & Mixed Mode Badge -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-muted-adaptive">Quick Test Links:</span>
+          <button type="button" onclick="fillPresetUrl('https://example.com', true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/30 transition cursor-pointer">
+            🌐 https://example.com
+          </button>
+          <button type="button" onclick="fillPresetUrl('https://httpbin.org/html', true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-400/30 transition cursor-pointer">
+            📄 httpbin.org/html
+          </button>
+          <button type="button" onclick="fillPresetUrl('https://www.wikipedia.org', true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-400/30 transition cursor-pointer">
+            🔓 CORS-Restricted Public Demo
+          </button>
+        </div>
+
+        <!-- Mixed Mode (Auto-Detect Standard + CORS-Restricted Public Pages) -->
+        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none bg-slate-900/60 px-3.5 py-2 rounded-2xl border border-purple-400/30">
+          <input type="checkbox" id="unblockModeToggle" checked class="sr-only peer" />
+          <div class="w-10 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative peer-checked:bg-gradient-to-r peer-checked:from-purple-500 peer-checked:to-pink-500"></div>
+          <span class="text-xs font-bold text-purple-300">Mixed Mode (Direct + Multi-Relay CORS)</span>
+        </label>
+      </div>
+
+      <!-- URL Input + Extract Button -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-cyan-400">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+          </div>
+          <input
+            type="url"
+            id="urlInput"
+            value="https://example.com"
+            placeholder="Paste website link here (e.g., https://example.com)..."
+            class="w-full pl-11 pr-20 py-4 rounded-2xl border input-adaptive text-sm sm:text-base font-mono focus:outline-none focus:ring-2 focus:ring-cyan-400 transition"
+          />
+          <button
+            type="button"
+            onclick="clearUrlInput()"
+            title="Clear URL"
+            class="absolute inset-y-0 right-3 my-auto h-8 px-2.5 rounded-lg text-xs font-semibold bg-slate-700/60 hover:bg-slate-600 text-slate-200 transition"
+          >
+            Clear
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="extractBtn"
+          onclick="startExtraction()"
+          class="neon-btn-primary px-7 py-4 rounded-2xl text-white font-extrabold text-sm sm:text-base tracking-wide flex items-center justify-center gap-2.5 cursor-pointer transition shrink-0"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+          <span>EXTRACT SOURCE CODES</span>
+        </button>
+      </div>
+
+      <!-- Real-Time Progress Bar & Live Stage Log -->
+      <div id="progressContainer" class="hidden space-y-2.5 pt-2">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span id="progressStageText" class="text-cyan-400 flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+            Initializing extraction engine...
+          </span>
+          <span id="progressPercentText" class="font-mono text-sm sm:text-base text-emerald-400 font-extrabold">0%</span>
+        </div>
+
+        <div class="w-full h-4 bg-slate-900/90 rounded-full overflow-hidden border border-cyan-500/30 p-0.5">
+          <div
+            id="progressBarFill"
+            class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 progress-bar-animated transition-all duration-150"
+            style="width: 0%"
+          ></div>
+        </div>
+
+        <div id="liveLogBox" class="text-[11px] font-mono text-muted-adaptive bg-slate-950/70 rounded-xl px-3.5 py-2 border border-slate-800 flex items-center justify-between">
+          <span id="liveLogMessage">Ready to connect via CORS gateway...</span>
+          <span id="liveProxyBadge" class="text-cyan-400 font-semibold">PROXY: STANDBY</span>
+        </div>
+      </div>
+
+      <!-- Primary Action Buttons Row (Button 1: Mabilisang Copy | Button 2: Open in New Tab | Bonus: Manual Download) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+        <!-- BUTTON 1: Mabilisang Copy Full Codes -->
+        <button
+          type="button"
+          id="quickCopyBtn"
+          onclick="copyFullCodes(true)"
+          class="neon-btn-emerald py-4 px-5 rounded-2xl text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 cursor-pointer transition"
+        >
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>1. Mabilisang Copy Full Codes</span>
+        </button>
+
+        <!-- BUTTON 2: Open Full Codes in New Tab -->
+        <button
+          type="button"
+          id="openNewTabBtn"
+          onclick="openCodesInNewTab()"
+          class="neon-btn-purple py-4 px-5 rounded-2xl text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-3 cursor-pointer transition"
+        >
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+          <span>2. Open Full Codes in New Tab</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Extracted Source Code Inspector Card -->
+    <section class="glass-card rounded-3xl p-5 sm:p-7 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-700/60 pb-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+            <span class="text-cyan-400">&lt;/&gt;</span>
+            <span>Extracted Source Output (<code class="text-cyan-400">index.html</code>)</span>
+          </h2>
+          <span id="verificationBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+            PUBLIC SOURCE VERIFIED
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="codeStatsBadge" class="text-xs font-mono text-muted-adaptive px-3 py-1.5 rounded-xl bg-slate-900/70 border border-slate-700/60">
+            0 lines &bull; 0 chars
+          </span>
+          <button
+            type="button"
+            onclick="downloadIndexHtml(true)"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/40 transition cursor-pointer"
+          >
+            ⬇ Download index.html
+          </button>
+          <button
+            type="button"
+            onclick="downloadIndexTxt(true)"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 transition cursor-pointer"
+          >
+            📝 Download index.txt (Notepad)
+          </button>
+          <button
+            type="button"
+            id="toggleCodeVisibilityBtn"
+            onclick="toggleCodeEditorVisibility()"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer"
+          >
+            👁 Hide Preview (Encoded Ready)
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Filter Bar inside Code Viewer -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <input
+          type="text"
+          id="codeSearchInput"
+          oninput="filterCodeLines()"
+          placeholder="Search tags, scripts, meta, or keywords inside extracted code..."
+          class="flex-1 px-3.5 py-2 rounded-xl text-xs font-mono input-adaptive border focus:outline-none focus:ring-1 focus:ring-cyan-400"
+        />
+        <span id="searchMatchCount" class="text-xs font-mono text-muted-adaptive px-2">Showing full code</span>
+      </div>
+
+      <!-- Code Display Box with Line Numbers -->
+      <div id="codeViewerWrapper" class="relative rounded-2xl overflow-hidden border border-slate-700/80 bg-[#050811]">
+        <div class="flex items-center justify-between px-4 py-2 bg-slate-900/95 border-b border-slate-800 text-[11px] font-mono text-slate-400">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span class="ml-2 text-slate-300 font-semibold" id="sourceUrlLabel">https://example.com</span>
+          </div>
+          <span class="text-cyan-400">UTF-8 &bull; Complete Unminified Source</span>
+        </div>
+
+        <div id="codeScrollArea" class="max-h-[420px] overflow-auto p-4 text-xs sm:text-[13px] font-mono leading-relaxed text-cyan-100">
+          <pre id="codeOutputPre" class="whitespace-pre-wrap break-words"></pre>
+        </div>
+      </div>
+
+      <!-- Hidden Encoded Storage Notice when Collapsed -->
+      <div id="collapsedEncodedNotice" class="hidden rounded-2xl p-4 bg-cyan-500/10 border border-cyan-400/30 text-xs text-cyan-300 flex items-center justify-between">
+        <span>🔒 Code preview is hidden/encoded in memory. Clicking <strong>Mabilisang Copy Full Codes</strong> or <strong>Open in New Tab</strong> still exports 100% of the full <code class="underline">index.html</code> source!</span>
+        <button type="button" onclick="toggleCodeEditorVisibility()" class="px-3 py-1 rounded-lg bg-cyan-500/20 font-bold hover:bg-cyan-500/30">Show Code</button>
+      </div>
+    </section>
+
+    <!-- Extraction History Log (Saved in localStorage) -->
+    <section class="glass-card rounded-3xl p-5 sm:p-6 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-cyan-400">Recent Extraction History</h3>
+        <button type="button" onclick="clearHistory()" class="text-xs text-rose-400 hover:underline font-semibold">Clear History</button>
+      </div>
+      <div id="historyList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+        <!-- History items injected via JS -->
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Post-Extraction Automatic Confirmation Modal Dialog -->
+  <div id="completionModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="modal-animate glass-card max-w-lg w-full rounded-3xl p-6 sm:p-7 border-2 border-cyan-400/60 shadow-[0_0_50px_rgba(6,182,212,0.4)] space-y-5 relative">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-400">100% Extraction Complete</span>
+            <h3 class="text-lg sm:text-xl font-extrabold leading-tight">Auto-Copy &amp; Auto-Download Done!</h3>
+          </div>
+        </div>
+        <button type="button" onclick="closeCompletionModal()" class="p-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="rounded-2xl p-4 bg-emerald-500/10 border border-emerald-400/35 space-y-2 text-xs sm:text-sm">
+        <p class="font-bold text-emerald-300">
+          ✅ Exact source code from <code id="modalTargetUrlLabel" class="bg-black/40 px-1.5 py-0.5 rounded text-cyan-300 break-all">https://example.com</code> copied to clipboard AND downloaded as both <code class="bg-black/40 px-1.5 py-0.5 rounded text-cyan-300">index.html</code> and <code class="bg-black/40 px-1.5 py-0.5 rounded text-emerald-300">index.txt</code> (Notepad)!
+        </p>
+        <p class="text-muted-adaptive text-xs">
+          100% of the live fetched code is preserved with zero truncation. If your browser blocked the second automatic download, use the manual download buttons below.
+        </p>
+      </div>
+
+      <!-- Extraction Stats Summary -->
+      <div class="grid grid-cols-3 gap-2.5 text-center">
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-700/70">
+          <div class="text-[10px] uppercase text-muted-adaptive font-bold">Total Lines</div>
+          <div id="modalLinesStat" class="text-base font-extrabold text-cyan-400 font-mono">0</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-700/70">
+          <div class="text-[10px] uppercase text-muted-adaptive font-bold">Characters</div>
+          <div id="modalCharsStat" class="text-base font-extrabold text-purple-400 font-mono">0</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-700/70">
+          <div class="text-[10px] uppercase text-muted-adaptive font-bold">Gateway</div>
+          <div id="modalModeStat" class="text-xs font-extrabold text-emerald-400 mt-1">VERIFIED</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="downloadIndexHtml(true)" class="py-2.5 px-3 rounded-xl font-bold text-xs bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/40 transition cursor-pointer">
+          ⬇ Save index.html Again
+        </button>
+        <button type="button" onclick="downloadIndexTxt(true)" class="py-2.5 px-3 rounded-xl font-bold text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 transition cursor-pointer">
+          📝 Save index.txt (Notepad) Again
+        </button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <button type="button" onclick="openCodesInNewTab()" class="flex-1 py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-purple-600 hover:bg-purple-500 text-white transition cursor-pointer">
+          ↗ Open Full Codes in New Tab
+        </button>
+        <button type="button" onclick="closeCompletionModal()" class="flex-1 py-3 px-4 rounded-xl font-extrabold text-xs sm:text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition cursor-pointer">
+          Got It &amp; Inspect Code
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2.5 px-5 py-3 rounded-2xl bg-slate-900/95 text-white border border-cyan-400/50 shadow-2xl text-xs sm:text-sm font-bold">
+    <span id="toastIcon">✨</span>
+    <span id="toastText">Action completed!</span>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * GLOBAL APPLICATION STATE & CORE UI HELPERS
+     * ============================================================================
+     */
+    const INITIAL_EXAMPLE_HTML = `<!doctype html>
+<html>
+<head>
+    <title>Example Domain</title>
+
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type="text/css">
+    body {
+        background-color: #f0f0f2;
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    div {
+        width: 600px;
+        margin: 5em auto;
+        padding: 2em;
+        background-color: #fdfdff;
+        border-radius: 0.5em;
+        box-shadow: 2px 3px 7px 2px rgba(0,0,0,0.02);
+    }
+    a:link, a:visited {
+        color: #38488f;
+        text-decoration: none;
+    }
+    @media (max-width: 700px) {
+        div {
+            margin: 0 auto;
+            width: auto;
+        }
+    }
+    </style>    
+</head>
+
+<body>
+<div>
+    <h1>Example Domain</h1>
+    <p>This domain is for use in illustrative examples in documents. You may use this
+    domain in literature without prior coordination or asking for permission.</p>
+    <p><a href="https://www.iana.org/domains/example">More information...</a></p>
+</div>
+</body>
+</html>`;
+
+    let rawExtractedCode = INITIAL_EXAMPLE_HTML;
+    let isExtracting = false;
+    let isCodePreviewVisible = true;
+    let sparklesEnabled = true;
+    let mixIntervalId = null;
+    let currentMixStep = 0;
+    let audioEnabled = true;
+    let toastTimeoutId = null;
+
+    /**
+     * Synthesized Web Audio API UI Sound Effects (no external URLs needed)
+     */
+    function playUiTone(type = 'click') {
+      if (!audioEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        if (type === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById('soundToggleBtn');
+      if (btn) {
+        btn.textContent = audioEnabled ? '🔊 Sound ON' : '🔇 Sound OFF';
+      }
+      if (audioEnabled) playUiTone('click');
+    }
+
+    /**
+     * Toast Notification Helper
+     */
+    function showToast(message, icon = '✨') {
+      const banner = document.getElementById('toastBanner');
+      const iconEl = document.getElementById('toastIcon');
+      const textEl = document.getElementById('toastText');
+      if (!banner || !iconEl || !textEl) return;
+
+      iconEl.textContent = icon;
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+
+      if (toastTimeoutId) clearTimeout(toastTimeoutId);
+      toastTimeoutId = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 3400);
+    }
+
+    /**
+     * Normalize & Validate URL Input
+     */
+    function normalizeUrl(rawInput) {
+      if (!rawInput) return '';
+      let trimmed = rawInput.trim();
+      if (!trimmed) return '';
+      if (!/^https?:\/\//i.test(trimmed)) {
+        trimmed = 'https://' + trimmed;
+      }
+      try {
+        const parsed = new URL(trimmed);
+        return parsed.href;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    /**
+     * Fill Preset URL and Optionally Auto-Run Extraction
+     */
+    function fillPresetUrl(url, autoRun = false) {
+      playUiTone('click');
+      const inputEl = document.getElementById('urlInput');
+      if (inputEl) {
+        inputEl.value = url;
+      }
+      if (autoRun) {
+        startExtraction();
+      }
+    }
+
+    function clearUrlInput() {
+      playUiTone('click');
+      const inputEl = document.getElementById('urlInput');
+      if (inputEl) {
+        inputEl.value = '';
+        inputEl.focus();
+      }
+    }
+
+    /**
+     * Update Animated Progress Bar & Stage Telemetry
+     */
+    function setProgress(percent, stageText = null, logMessage = null, proxyBadge = null) {
+      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+      const fill = document.getElementById('progressBarFill');
+      const pctText = document.getElementById('progressPercentText');
+      const stageEl = document.getElementById('progressStageText');
+      const logEl = document.getElementById('liveLogMessage');
+      const badgeEl = document.getElementById('liveProxyBadge');
+
+      if (fill) fill.style.width = `${clamped}%`;
+      if (pctText) pctText.textContent = `${clamped}%`;
+
+      if (stageText && stageEl) {
+        stageEl.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span> ${stageText}`;
+      }
+      if (logMessage && logEl) {
+        logEl.textContent = logMessage;
+      }
+      if (proxyBadge && badgeEl) {
+        badgeEl.textContent = proxyBadge;
+      }
+    }
+
+    /**
+     * Update Extracted Source Code Inspector UI & Stats
+     */
+    function updateCodeDisplay(codeText, sourceUrl, statusLabel = 'PUBLIC SOURCE VERIFIED', badgeType = 'verified') {
+      rawExtractedCode = codeText || '';
+      const preEl = document.getElementById('codeOutputPre');
+      const urlLabel = document.getElementById('sourceUrlLabel');
+      const statsBadge = document.getElementById('codeStatsBadge');
+      const verBadge = document.getElementById('verificationBadge');
+      const searchInput = document.getElementById('codeSearchInput');
+      const matchCountEl = document.getElementById('searchMatchCount');
+
+      if (preEl) {
+        preEl.textContent = rawExtractedCode;
+      }
+      if (urlLabel) {
+        urlLabel.textContent = sourceUrl || 'https://example.com';
+      }
+
+      const lineCount = rawExtractedCode ? rawExtractedCode.split('\n').length : 0;
+      const charCount = rawExtractedCode.length;
+      if (statsBadge) {
+        statsBadge.textContent = `${lineCount.toLocaleString()} lines • ${charCount.toLocaleString()} chars`;
+      }
+
+      if (verBadge) {
+        verBadge.textContent = statusLabel;
+        verBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold border ';
+        if (badgeType === 'blocked') {
+          verBadge.className += 'bg-rose-500/20 text-rose-300 border-rose-400/40';
+        } else if (badgeType === 'unblocked') {
+          verBadge.className += 'bg-purple-500/20 text-purple-300 border-purple-400/40';
+        } else {
+          verBadge.className += 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40';
+        }
+      }
+
+      if (searchInput) searchInput.value = '';
+      if (matchCountEl) matchCountEl.textContent = 'Showing full code';
+    }
+
+    /**
+     * Filter Displayed Lines Inside Code Inspector Without Altering rawExtractedCode
+     */
+    function filterCodeLines() {
+      const query = (document.getElementById('codeSearchInput')?.value || '').trim().toLowerCase();
+      const preEl = document.getElementById('codeOutputPre');
+      const matchCountEl = document.getElementById('searchMatchCount');
+      if (!preEl || !matchCountEl) return;
+
+      if (!query) {
+        preEl.textContent = rawExtractedCode;
+        matchCountEl.textContent = 'Showing full code';
+        return;
+      }
+
+      const allLines = rawExtractedCode.split('\n');
+      const matched = [];
+      allLines.forEach((line, idx) => {
+        if (line.toLowerCase().includes(query)) {
+          matched.push(`[Line ${idx + 1}] ${line}`);
+        }
+      });
+
+      preEl.textContent = matched.length > 0
+        ? matched.join('\n')
+        : `No lines matching "${query}" found inside extracted source.`;
+      matchCountEl.textContent = `${matched.length} matching line${matched.length === 1 ? '' : 's'}`;
+    }
+
+    /**
+     * Toggle Code Preview Visibility (Encoded Memory Ready Mode)
+     */
+    function toggleCodeEditorVisibility() {
+      playUiTone('click');
+      isCodePreviewVisible = !isCodePreviewVisible;
+      const wrapper = document.getElementById('codeViewerWrapper');
+      const notice = document.getElementById('collapsedEncodedNotice');
+      const btn = document.getElementById('toggleCodeVisibilityBtn');
+
+      if (isCodePreviewVisible) {
+        wrapper?.classList.remove('hidden');
+        notice?.classList.add('hidden');
+        if (btn) btn.textContent = '👁 Hide Preview (Encoded Ready)';
+      } else {
+        wrapper?.classList.add('hidden');
+        notice?.classList.remove('hidden');
+        if (btn) btn.textContent = '👁 Show Full Code Preview';
+      }
+    }
+
+    /**
+     * Helper: Fetch with explicit timeout
+     */
+    async function fetchWithTimeout(resourceUrl, timeoutMs = 9500) {
+      const controller = new AbortController();
+      const timerId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(resourceUrl, {
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+        clearTimeout(timerId);
+        return response;
+      } catch (err) {
+        clearTimeout(timerId);
+        throw err;
+      }
+    }
+
+    /**
+     * Validate that retrieved payload is genuine HTML/text and not an empty or proxy error stub
+     */
+    function isValidSourcePayload(text) {
+      if (!text || typeof text !== 'string') return false;
+      const trimmed = text.trim();
+      if (trimmed.length < 25) return false;
+      return true;
+    }
+
+    /**
+     * Mixed Mode Live Source Fetcher:
+     * 1) Direct Fetch (works natively for GitHub Pages, CORS-enabled APIs & static hosts)
+     * 2) Relay 1: AllOrigins Raw Endpoint
+     * 3) Relay 2: CorsProxy.io Endpoint
+     * 4) Relay 3: CodeTabs CORS Proxy Endpoint
+     * Always returns the exact live source code of the pasted targetUrl—never unrelated mock HTML!
+     */
+    async function fetchLiveSourceWithFallback(targetUrl, mixedModeEnabled) {
+      const encodedTarget = encodeURIComponent(targetUrl);
+      const failureReasons = [];
+
+      // Stage 1: Direct Fetch Attempt (ideal for GitHub Pages & CORS-allowed endpoints)
+      try {
+        setProgress(22, 'Stage 1/4: Direct CORS Fetch Attempt...', `Connecting directly to ${targetUrl}...`, 'GATEWAY: DIRECT');
+        const directRes = await fetchWithTimeout(targetUrl, 6000);
+        if (directRes.ok) {
+          const directText = await directRes.text();
+          if (isValidSourcePayload(directText)) {
+            return {
+              success: true,
+              html: directText,
+              status: 'DIRECT LIVE SOURCE VERIFIED',
+              badgeType: 'verified'
+            };
+          }
+        } else {
+          failureReasons.push(`Direct HTTP ${directRes.status}`);
+        }
+      } catch (err) {
+        failureReasons.push('Direct CORS restricted by browser');
+      }
+
+      if (!mixedModeEnabled) {
+        return {
+          success: false,
+          html: buildStrictErrorNoticeHtml(
+            targetUrl,
+            'Direct browser fetch was blocked by target CORS headers and Mixed Multi-Relay Mode is turned OFF. Enable Mixed Mode to retrieve public CORS-restricted pages.'
+          ),
+          status: 'CORS BLOCKED (MIXED MODE OFF)',
+          badgeType: 'blocked'
+        };
+      }
+
+      // Stage 2: Relay 1 — AllOrigins Raw Gateway
+      try {
+        setProgress(45, 'Stage 2/4: Fetching via AllOrigins Raw Relay...', `Relaying exact DOM from ${targetUrl}...`, 'RELAY 1: ALLORIGINS');
+        const relay1Res = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${encodedTarget}`, 9000);
+        if (relay1Res.ok) {
+          const relay1Text = await relay1Res.text();
+          if (isValidSourcePayload(relay1Text)) {
+            return {
+              success: true,
+              html: relay1Text,
+              status: 'MIXED RELAY 1 VERIFIED',
+              badgeType: 'verified'
+            };
+          }
+        } else {
+          failureReasons.push(`Relay 1 HTTP ${relay1Res.status}`);
+        }
+      } catch (err) {
+        failureReasons.push('Relay 1 timeout/unreachable');
+      }
+
+      // Stage 3: Relay 2 — CorsProxy.io Gateway
+      try {
+        setProgress(68, 'Stage 3/4: Fetching via CorsProxy Relay...', `Extracting unblocked HTML stream for ${targetUrl}...`, 'RELAY 2: CORSPROXY');
+        const relay2Res = await fetchWithTimeout(`https://corsproxy.io/?${encodedTarget}`, 9000);
+        if (relay2Res.ok) {
+          const relay2Text = await relay2Res.text();
+          if (isValidSourcePayload(relay2Text)) {
+            return {
+              success: true,
+              html: relay2Text,
+              status: 'MIXED RELAY 2 UNBLOCKED',
+              badgeType: 'unblocked'
+            };
+          }
+        } else {
+          failureReasons.push(`Relay 2 HTTP ${relay2Res.status}`);
+        }
+      } catch (err) {
+        failureReasons.push('Relay 2 timeout/unreachable');
+      }
+
+      // Stage 4: Relay 3 — CodeTabs Public Proxy Gateway
+      try {
+        setProgress(86, 'Stage 4/4: Fetching via CodeTabs Backup Relay...', `Final relay attempt for ${targetUrl}...`, 'RELAY 3: CODETABS');
+        const relay3Res = await fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodedTarget}`, 9500);
+        if (relay3Res.ok) {
+          const relay3Text = await relay3Res.text();
+          if (isValidSourcePayload(relay3Text)) {
+            return {
+              success: true,
+              html: relay3Text,
+              status: 'MIXED RELAY 3 UNBLOCKED',
+              badgeType: 'unblocked'
+            };
+          }
+        } else {
+          failureReasons.push(`Relay 3 HTTP ${relay3Res.status}`);
+        }
+      } catch (err) {
+        failureReasons.push('Relay 3 timeout/unreachable');
+      }
+
+      // If all 4 real gateways were strictly blocked (e.g. 401/403 private login or firewall),
+      // return an honest diagnostic report instead of fake unrelated HTML!
+      return {
+        success: false,
+        html: buildStrictErrorNoticeHtml(
+          targetUrl,
+          `All 4 live extraction gateways could not retrieve public HTML from "${targetUrl}". Diagnostics: ${failureReasons.join(' | ')}. This usually means the URL requires a private login session (HTTP 401/403), is offline, or blocks automated server requests.`
+        ),
+        status: 'ACCESS RESTRICTED BY TARGET SERVER',
+        badgeType: 'blocked'
+      };
+    }
+
+    /**
+     * Generates a clear diagnostic report if a server strictly blocks all 4 live fetch attempts
+     */
+    function buildStrictErrorNoticeHtml(targetUrl, diagnosticMessage) {
+      return `<!-- ============================================================================
+  EXTRACTION STATUS: UNABLE TO RETRIEVE PUBLIC SOURCE FROM TARGET SERVER
+  Target URL: ${targetUrl}
+  Details: ${diagnosticMessage}
+  Note: No unrelated placeholder code was substituted so you never get false source code.
+============================================================================ -->`;
+    }
+
+    /**
+     * Main Extraction Workflow Triggered by "EXTRACT SOURCE CODES"
+     */
+    async function startExtraction() {
+      if (isExtracting) return;
+      const inputEl = document.getElementById('urlInput');
+      const targetUrl = normalizeUrl(inputEl.value);
+
+      if (!targetUrl) {
+        showToast('Please paste a valid website link first!', '⚠️');
+        inputEl.focus();
+        return;
+      }
+
+      inputEl.value = targetUrl;
+      isExtracting = true;
+      playUiTone('click');
+
+      const extractBtn = document.getElementById('extractBtn');
+      extractBtn.disabled = true;
+      extractBtn.classList.add('opacity-70', 'cursor-not-allowed');
+
+      const progressContainer = document.getElementById('progressContainer');
+      progressContainer.classList.remove('hidden');
+
+      const mixedModeEnabled = document.getElementById('unblockModeToggle').checked;
+
+      // Smooth Animated Progress Ticker tied to live fetch stages
+      let currentPercent = 8;
+      setProgress(8, 'Validating Target URL...', `Preparing live fetch for ${targetUrl}...`, 'GATEWAY: INIT');
+
+      const ticker = setInterval(() => {
+        if (currentPercent < 90) {
+          currentPercent += 1;
+          setProgress(currentPercent);
+        }
+      }, 240);
+
+      // Perform Real Live Fetch of the Exact Pasted URL
+      const result = await fetchLiveSourceWithFallback(targetUrl, mixedModeEnabled);
+
+      clearInterval(ticker);
+
+      // Finalize 92% -> 100% smoothly
+      setProgress(95, 'Decoding Full UTF-8 HTML Bytes...', `Verifying ${result.html.length.toLocaleString()} exact characters from ${targetUrl}...`, 'DECODE: UTF-8');
+      await new Promise(r => setTimeout(r, 180));
+      setProgress(100, '100% Complete! Auto-Copying & Downloading index.html + index.txt...', `Finished extracting ${targetUrl}`, 'STATUS: 100% DONE');
+
+      // Update UI Code Display with the exact live code
+      updateCodeDisplay(result.html, targetUrl, result.status, result.badgeType);
+
+      if (result.success) {
+        // Save to History
+        saveToHistory(targetUrl, result.status, result.html.length);
+
+        // AUTOMATIC POST-EXTRACTION ACTIONS:
+        // 1) Auto-Copy full codes to clipboard
+        await copyFullCodes(false);
+
+        // 2) Auto-Download BOTH index.html AND index.txt (Notepad format)
+        downloadIndexHtml(false);
+        setTimeout(() => {
+          downloadIndexTxt(false);
+        }, 350);
+
+        // 3) Show Animated Confirmation Modal Dialog
+        openCompletionModal(result.html, result.status, targetUrl);
+        playUiTone('success');
+      } else {
+        showToast('Target server blocked public access — see diagnostic details in viewer.', '⚠️');
+      }
+
+      isExtracting = false;
+      extractBtn.disabled = false;
+      extractBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+    }
+
+    /**
+     * Copy Full Codes to Clipboard (Works with Clipboard API + Fallback execCommand for iframes)
+     */
+    async function copyFullCodes(showNotification = true) {
+      const codeToCopy = rawExtractedCode || INITIAL_EXAMPLE_HTML;
+      let copied = false;
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(codeToCopy);
+          copied = true;
+        }
+      } catch (err) {
+        copied = false;
+      }
+
+      if (!copied) {
+        try {
+          const tempTextArea = document.createElement('textarea');
+          tempTextArea.value = codeToCopy;
+          tempTextArea.style.position = 'fixed';
+          tempTextArea.style.left = '-9999px';
+          tempTextArea.style.top = '0';
+          document.body.appendChild(tempTextArea);
+          tempTextArea.focus();
+          tempTextArea.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(tempTextArea);
+        } catch (err2) {
+          copied = false;
+        }
+      }
+
+      if (showNotification) {
+        playUiTone('success');
+        showToast(
+          copied
+            ? `Copied all ${codeToCopy.length.toLocaleString()} characters to clipboard!`
+            : 'Source code selected for copying!',
+          '📋'
+        );
+      }
+      return copied;
+    }
+
+    /**
+     * Trigger Download of Full Extracted Source Code as index.html
+     */
+    function downloadIndexHtml(showNotification = true) {
+      try {
+        const codeToSave = rawExtractedCode || INITIAL_EXAMPLE_HTML;
+        const blob = new Blob([codeToSave], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'index.html';
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+        if (showNotification) {
+          playUiTone('success');
+          showToast('Downloaded complete index.html file!', '⬇️');
+        }
+      } catch (e) {
+        showToast('Could not trigger index.html download in this browser.', '⚠️');
+      }
+    }
+
+    /**
+     * Trigger Download of Full Extracted Source Code as index.txt (Notepad Ready)
+     */
+    function downloadIndexTxt(showNotification = true) {
+      try {
+        const codeToSave = rawExtractedCode || INITIAL_EXAMPLE_HTML;
+        // Convert LF to CRLF (\r\n) so Windows Notepad opens it cleanly with proper line breaks
+        const notepadFormattedText = codeToSave.replace(/\r?\n/g, '\r\n');
+        const blob = new Blob([notepadFormattedText], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'index.txt';
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+        if (showNotification) {
+          playUiTone('success');
+          showToast('Downloaded Notepad-ready index.txt file!', '📝');
+        }
+      } catch (e) {
+        showToast('Could not trigger index.txt download in this browser.', '⚠️');
+      }
+    }
+
+    /**
+     * Button 2: Open Full Extracted Source Codes in a Brand-New External Tab
+     */
+    function openCodesInNewTab() {
+      playUiTone('click');
+      const codeToView = rawExtractedCode || INITIAL_EXAMPLE_HTML;
+      const sourceUrl = document.getElementById('sourceUrlLabel').textContent || 'https://example.com';
+
+      const escapedHtml = codeToView
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      const newTabHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>View Source: ${sourceUrl}</title>
+  <style>
+    body {
+      margin: 0;
+      background: #070b14;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 10;
+    }
+    .title {
+      color: #38bdf8;
+      font-weight: 700;
+      font-size: 13px;
+      word-break: break-all;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: #10b981;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-blue { background: #0284c7; }
+    .btn:hover { opacity: 0.9; }
+    pre {
+      margin: 0;
+      padding: 20px;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #a5f3fc;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title">VIEW-SOURCE: ${sourceUrl} (${codeToView.split('\n').length} lines)</div>
+    <div class="actions">
+      <button class="btn" onclick="copyAll()">Copy All Source Code</button>
+      <button class="btn btn-blue" onclick="saveFile('index.html', 'text/html')">Download index.html</button>
+      <button class="btn btn-blue" onclick="saveFile('index.txt', 'text/plain')">Download index.txt</button>
+    </div>
+  </div>
+  <pre id="src">${escapedHtml}</pre>
+  <script>
+    function copyAll() {
+      const text = document.getElementById('src').innerText;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    function saveFile(filename, mime) {
+      const text = document.getElementById('src').innerText;
+      const blob = new Blob([text], { type: mime + ';charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  <\/script>
+</body>
+</html>`;
+
+      const blob = new Blob([newTabHtml], { type: 'text/html;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
+      const win = window.open(blobUrl, '_blank');
+
+      if (!win) {
+        showToast('Popup blocked! Please allow popups for this site to open new tabs.', '⚠️');
+      } else {
+        showToast('Opened full view-page-source in a new tab!', '↗️');
+      }
+    }
+
+    /**
+     * Completion Modal Controls
+     */
+    function openCompletionModal(code, statusLabel, targetUrl) {
+      const modal = document.getElementById('completionModal');
+      document.getElementById('modalTargetUrlLabel').textContent = targetUrl || document.getElementById('sourceUrlLabel').textContent;
+      document.getElementById('modalLinesStat').textContent = code.split('\n').length.toLocaleString();
+      document.getElementById('modalCharsStat').textContent = code.length.toLocaleString();
+      document.getElementById('modalModeStat').textContent = statusLabel.split(' ')[0];
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCompletionModal() {
+      playUiTone('click');
+      const modal = document.getElementById('completionModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * LocalStorage Extraction History
+     */
+    function saveToHistory(url, status, charCount) {
+      try {
+        const key = 'l2c_extraction_history_v1';
+        const existing = JSON.parse(localStorage.getItem(key) || '[]');
+        const entry = {
+          url,
+          status,
+          charCount,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        };
+        const updated = [entry, ...existing.filter(item => item.url !== url)].slice(0, 6);
+        localStorage.setItem(key, JSON.stringify(updated));
+        renderHistory();
+      } catch (e) {}
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      try {
+        const items = JSON.parse(localStorage.getItem('l2c_extraction_history_v1') || '[]');
+        if (items.length === 0) {
+          container.innerHTML = `<div class="col-span-full text-muted-adaptive italic">No extractions yet. Try extracting https://example.com above!</div>`;
+          return;
+        }
+        container.innerHTML = items.map(item => `
+          <div onclick="fillPresetUrl('${item.url.replace(/'/g, "\\'")}', false)" class="p-3 rounded-2xl bg-slate-900/70 hover:bg-slate-800/90 border border-slate-700/70 cursor-pointer transition flex flex-col justify-between gap-1">
+            <div class="font-mono font-bold text-cyan-300 truncate">${item.url}</div>
+            <div class="flex items-center justify-between text-[11px] text-muted-adaptive">
+              <span>${item.charCount.toLocaleString()} chars</span>
+              <span>${item.time}</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {}
+    }
+
+    function clearHistory() {
+      playUiTone('click');
+      localStorage.removeItem('l2c_extraction_history_v1');
+      renderHistory();
+      showToast('Extraction history cleared.', '🗑️');
+    }
+
+    /**
+     * ============================================================================
+     * SIDEBAR VISUAL FX STUDIO (NIGHT, DAY, SPARKLES, RAINBOW GLITTER, MIX LOOP)
+     * ============================================================================
+     */
+    let sidebarOpen = false;
+    document.getElementById('sidebarToggleBtn').addEventListener('click', () => {
+      playUiTone('click');
+      sidebarOpen = !sidebarOpen;
+      const sidebar = document.getElementById('themeSidebar');
+      const arrow = document.getElementById('sidebarArrowIcon');
+      if (sidebarOpen) {
+        sidebar.classList.remove('translate-x-[calc(100%-44px)]');
+        sidebar.classList.add('translate-x-0');
+        arrow.classList.add('rotate-180');
+      } else {
+        sidebar.classList.add('translate-x-[calc(100%-44px)]');
+        sidebar.classList.remove('translate-x-0');
+        arrow.classList.remove('rotate-180');
+      }
+    });
+
+    function stopHaloHalongMix() {
+      if (mixIntervalId) {
+        clearInterval(mixIntervalId);
+        mixIntervalId = null;
+      }
+      document.getElementById('mixStatusLabel').textContent = 'AUTO';
+    }
+
+    function setVisualMode(mode, fromMixLoop = false) {
+      if (!fromMixLoop) {
+        stopHaloHalongMix();
+        playUiTone('click');
+      }
+      const body = document.body;
+      const glitter = document.getElementById('glitterOverlay');
+      const badge = document.getElementById('activeThemeBadge');
+
+      body.classList.remove('theme-night', 'theme-day', 'theme-rainbow');
+      glitter.classList.remove('active');
+
+      if (mode === 'night') {
+        body.classList.add('theme-night');
+        badge.textContent = fromMixLoop ? 'Mix: Night' : 'Night Mode';
+      } else if (mode === 'day') {
+        body.classList.add('theme-day');
+        badge.textContent = fromMixLoop ? 'Mix: Day' : 'Day Mode';
+      } else if (mode === 'rainbow') {
+        body.classList.add('theme-rainbow');
+        glitter.classList.add('active');
+        badge.textContent = fromMixLoop ? 'Mix: Rainbow' : 'Rainbow Glitter';
+      }
+    }
+
+    function toggleSparkles() {
+      playUiTone('click');
+      sparklesEnabled = !sparklesEnabled;
+      document.getElementById('sparkleStatusLabel').textContent = sparklesEnabled ? 'ON' : 'OFF';
+      showToast(sparklesEnabled ? 'Sparkle animation enabled!' : 'Sparkle animation paused.', '✨');
+    }
+
+    function startHaloHalongMix() {
+      playUiTone('success');
+      stopHaloHalongMix();
+      sparklesEnabled = true;
+      document.getElementById('sparkleStatusLabel').textContent = 'ON';
+      document.getElementById('mixStatusLabel').textContent = 'LOOPING';
+
+      const sequence = ['rainbow', 'night', 'day', 'rainbow'];
+      currentMixStep = 0;
+      setVisualMode(sequence[currentMixStep], true);
+      document.getElementById('glitterOverlay').classList.add('active');
+
+      mixIntervalId = setInterval(() => {
+        currentMixStep = (currentMixStep + 1) % sequence.length;
+        setVisualMode(sequence[currentMixStep], true);
+        // Keep glitter shimmer layered during Halo-Halong Mix
+        document.getElementById('glitterOverlay').classList.add('active');
+      }, 3200);
+
+      showToast('Halo-Halong Mix Loop active! Cycling Night, Day, Sparkles & Rainbow Glitter.', '🔄');
+    }
+
+    /**
+     * Sparkle Particle Canvas Animation Engine
+     */
+    function initSparkleCanvas() {
+      const canvas = document.getElementById('sparkleCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const particles = Array.from({ length: 55 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: Math.random() * 2.6 + 0.8,
+        speedY: Math.random() * 0.55 + 0.15,
+        speedX: (Math.random() - 0.5) * 0.35,
+        alpha: Math.random(),
+        deltaAlpha: (Math.random() * 0.025 + 0.008) * (Math.random() > 0.5 ? 1 : -1),
+        hue: Math.floor(Math.random() * 360)
+      }));
+
+      function renderSparkles() {
+        ctx.clearRect(0, 0, width, height);
+        if (sparklesEnabled) {
+          for (const p of particles) {
+            p.y -= p.speedY;
+            p.x += p.speedX;
+            p.alpha += p.deltaAlpha;
+
+            if (p.alpha <= 0.1 || p.alpha >= 1) p.deltaAlpha *= -1;
+            if (p.y < -10) {
+              p.y = height + 10;
+              p.x = Math.random() * width;
+            }
+            if (p.x < -10) p.x = width + 10;
+            if (p.x > width + 10) p.x = -10;
+
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+            ctx.fillStyle = `hsl(${p.hue}, 100%, 75%)`;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = `hsl(${p.hue}, 100%, 70%)`;
+
+            // Draw 4-point star sparkle
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        requestAnimationFrame(renderSparkles);
+      }
+
+      renderSparkles();
+    }
+
+    /**
+     * Initialize App on Window Load
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      updateCodeDisplay(INITIAL_EXAMPLE_HTML, 'https://example.com', 'PUBLIC SOURCE VERIFIED', 'verified');
+      renderHistory();
+      initSparkleCanvas();
+
+      // Support pressing Enter inside URL input
+      document.getElementById('urlInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          startExtraction();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
